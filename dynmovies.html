@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Movie Recommendation App</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font Awesome CDN for icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-gray-100 min-h-screen">
+
+  <!-- Header -->
+  <header class="bg-gradient-to-r from-purple-600 to-indigo-600 text-white p-6 flex flex-col items-center">
+    <h1 class="text-3xl font-bold mb-2 flex items-center gap-2">
+      <i class="fas fa-film"></i> Movie Recommendation App
+    </h1>
+    <p class="text-lg text-indigo-100">Find movies from Bollywood, Tollywood and Hollywood by genre or search!</p>
+  </header>
+
+  <!-- Genre & Search Selector -->
+  <div class="max-w-3xl mx-auto my-8 flex flex-col md:flex-row gap-4 justify-between items-center">
+    <div class="w-full md:w-1/2">
+      <label for="genre" class="block mb-2 text-lg font-semibold text-gray-700">
+        <i class="fas fa-theater-masks"></i> Choose Genre
+      </label>
+      <select id="genre" class="w-full p-3 rounded-lg border border-gray-300 focus:border-indigo-400 focus:ring-2 focus:ring-indigo-200">
+      </select>
+    </div>
+    <div class="w-full md:w-1/2 mt-2 md:mt-0">
+      <label for="search" class="block mb-2 text-lg font-semibold text-gray-700">
+        <i class="fas fa-search"></i> Search All Movies
+      </label>
+      <input type="text" id="search" placeholder="Type movie name..." class="w-full p-3 rounded-lg border border-gray-300 focus:border-indigo-400 focus:ring-2 focus:ring-indigo-200">
+    </div>
+  </div>
+
+  <!-- Movie List -->
+  <div id="movie-list" class="px-4 grid gap-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5"></div>
+
+  <!-- Modal for YouTube player -->
+  <div id="modal" class="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center z-50 hidden">
+    <div class="bg-white rounded-lg p-4 relative w-full max-w-xl">
+      <div class="flex justify-between mb-2">
+        <button id="backModal" class="text-indigo-600 font-bold flex items-center gap-1 px-2 py-1 rounded hover:bg-indigo-100">
+          <i class="fas fa-arrow-left"></i> Back
+        </button>
+        <button id="closeModal" class="text-2xl text-gray-500 hover:text-red-600">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <div id="modal-content"></div>
+    </div>
+  </div>
+
+  <script>
+    // Movie Database (add more movies as you wish)
+    const movies = [
+      { genre: "Drama", cinema: "Bollywood", title: "3 Idiots", icon: "fa-user-graduate", yt: "https://youtu.be/Z-sDrfaQ_RI?si=3VvX1_OATit92w7z" },
+      { genre: "Drama", cinema: "Bollywood", title: "Taare Zameen Par", icon: "fa-paint-brush", yt: "https://www.youtube.com/watch?v=8CfiTAAhbeU" },
+      { genre: "Drama", cinema: "Bollywood", title: "Swades", icon: "fa-home", yt: "https://www.youtube.com/watch?v=Um0hHh3MBvE" },
+      { genre: "Drama", cinema: "Bollywood", title: "Queen", icon: "fa-crown", yt: "https://www.youtube.com/watch?v=KGC6vl3jH-g" },
+      { genre: "Drama", cinema: "Bollywood", title: "Pink", icon: "fa-hand-paper", yt: "https://www.youtube.com/watch?v=KDSCmxw_HbY" },
+      { genre: "Action", cinema: "Bollywood", title: "War", icon: "fa-bomb", yt: "https://www.youtube.com/watch?v=tQ0mzXRk-oM" },
+      { genre: "Action", cinema: "Bollywood", title: "Dhoom 2", icon: "fa-motorcycle", yt: "https://www.youtube.com/watch?v=N1vTuU7yQOU" },
+      { genre: "Action", cinema: "Bollywood", title: "Singham", icon: "fa-car", yt: "https://www.youtube.com/watch?v=2BhYlQXQJDs" },
+      { genre: "Action", cinema: "Bollywood", title: "Don", icon: "fa-hat-wizard", yt: "https://www.youtube.com/watch?v=Hy-EtZERJBI" },
+      { genre: "Action", cinema: "Bollywood", title: "Ghajini", icon: "fa-brain", yt: "https://www.youtube.com/watch?v=Uy6tph3c8LM" },
+      { genre: "Comedy", cinema: "Bollywood", title: "Andaz Apna Apna", icon: "fa-laugh", yt: "https://www.youtube.com/watch?v=_FR2C-s_FZw" },
+      { genre: "Comedy", cinema: "Bollywood", title: "Chupke Chupke", icon: "fa-grin-squint", yt: "https://www.youtube.com/watch?v=MkbJJ0BDfE0" },
+      { genre: "Comedy", cinema: "Bollywood", title: "Hera Pheri", icon: "fa-user-friends", yt: "https://www.youtube.com/watch?v=KpZ4TpYZUZg" },
+      { genre: "Comedy", cinema: "Bollywood", title: "Munna Bhai M.B.B.S.", icon: "fa-stethoscope", yt: "https://www.youtube.com/watch?v=wvAYlgNqmbU" },
+      { genre: "Comedy", cinema: "Bollywood", title: "Chennai Express", icon: "fa-train", yt: "https://www.youtube.com/watch?v=3bgQ6NYVjEo" },
+      { genre: "Romance", cinema: "Bollywood", title: "Dilwale Dulhania Le Jayenge", icon: "fa-heart", yt: "https://www.youtube.com/watch?v=c25GKl5VNeY" },
+      { genre: "Romance", cinema: "Bollywood", title: "Kuch Kuch Hota Hai", icon: "fa-heartbeat", yt: "https://www.youtube.com/watch?v=kIXnjjA7r5E" },
+      { genre: "Romance", cinema: "Bollywood", title: "Kabir Singh", icon: "fa-heart", yt: "https://www.youtube.com/watch?v=gkT4u2L7W_4" },
+      { genre: "Romance", cinema: "Bollywood", title: "Veer-Zaara", icon: "fa-dove", yt: "https://www.youtube.com/watch?v=AToLxzETiUY" },
+      { genre: "Romance", cinema: "Bollywood", title: "Aashiqui 2", icon: "fa-music", yt: "https://www.youtube.com/watch?v=F6g8e9DOhh0" },
+      { genre: "Thriller", cinema: "Bollywood", title: "Kahaani", icon: "fa-user-secret", yt: "https://www.youtube.com/watch?v=3Kz-mlg0bAg" },
+      { genre: "Thriller", cinema: "Bollywood", title: "Andhadhun", icon: "fa-blind", yt: "https://www.youtube.com/watch?v=2iVYI99VGaw" },
+      { genre: "Thriller", cinema: "Bollywood", title: "Talaash", icon: "fa-search", yt: "https://www.youtube.com/watch?v=1Y7vGiBcqbk" },
+      { genre: "Thriller", cinema: "Bollywood", title: "A Wednesday!", icon: "fa-calendar-day", yt: "https://www.youtube.com/watch?v=8pKjULHzs0s" },
+      { genre: "Thriller", cinema: "Bollywood", title: "Special 26", icon: "fa-user-tie", yt: "https://www.youtube.com/watch?v=y1RLnSmu-CU" },
+      { genre: "Drama", cinema: "Tollywood", title: "Mahanati", icon: "fa-star", yt: "https://www.youtube.com/watch?v=l_JLk5uXlXw" },
+      { genre: "Drama", cinema: "Tollywood", title: "Jersey", icon: "fa-baseball-ball", yt: "https://www.youtube.com/watch?v=s5QErts6hyU" },
+      { genre: "Drama", cinema: "Tollywood", title: "Nuvvu Naaku Nachav", icon: "fa-heart", yt: "https://www.youtube.com/watch?v=1wp_RKjIUuE" },
+      { genre: "Drama", cinema: "Tollywood", title: "Rangasthalam", icon: "fa-tractor", yt: "https://www.youtube.com/watch?v=STI5WGHqkNs" },
+      { genre: "Drama", cinema: "Tollywood", title: "Kanche", icon: "fa-shield-alt", yt: "https://www.youtube.com/watch?v=Q_MXVyTn4II" },
+      { genre: "Action", cinema: "Tollywood", title: "Baahubali: The Beginning", icon: "fa-chess-rook", yt: "https://www.youtube.com/watch?v=sOEg_YZQsTI" },
+      { genre: "Action", cinema: "Tollywood", title: "Sye", icon: "fa-football-ball", yt: "https://www.youtube.com/watch?v=tz0Sj6m-XhU" },
+      { genre: "Action", cinema: "Tollywood", title: "Arya", icon: "fa-smile", yt: "https://www.youtube.com/watch?v=PdwbDOJ0NVU" },
+      { genre: "Action", cinema: "Tollywood", title: "Pokiri", icon: "fa-gun", yt: "https://www.youtube.com/watch?v=zrGZg7HcSOA" },
+      { genre: "Action", cinema: "Tollywood", title: "Temper", icon: "fa-fire-alt", yt: "https://www.youtube.com/watch?v=SZ2lHYQ7aUg" },
+      { genre: "Comedy", cinema: "Tollywood", title: "Evadi Gola Vaadidhi", icon: "fa-grin", yt: "https://www.youtube.com/watch?v=KQuHiZBhzr4" },
+      { genre: "Comedy", cinema: "Tollywood", title: "Manmadhudu", icon: "fa-smile-wink", yt: "https://www.youtube.com/watch?v=37iqzCEULCU" },
+      { genre: "Comedy", cinema: "Tollywood", title: "Money Money", icon: "fa-coins", yt: "https://www.youtube.com/watch?v=sF8L9CFpniM" },
+      { genre: "Comedy", cinema: "Tollywood", title: "Ready", icon: "fa-user-friends", yt: "https://www.youtube.com/watch?v=JbtMzYnF4jQ" },
+      { genre: "Comedy", cinema: "Tollywood", title: "King", icon: "fa-crown", yt: "https://www.youtube.com/watch?v=5bgYQ-U7Z1g" },
+      { genre: "Romance", cinema: "Tollywood", title: "Ye Maaya Chesave", icon: "fa-heartbeat", yt: "https://www.youtube.com/watch?v=5HF7wcUQDsw" },
+      { genre: "Romance", cinema: "Tollywood", title: "Geetha Govindam", icon: "fa-kiss-wink-heart", yt: "https://www.youtube.com/watch?v=D90LzAucLxY" },
+      { genre: "Romance", cinema: "Tollywood", title: "Arya 2", icon: "fa-heart", yt: "https://www.youtube.com/watch?v=2yBhUwf9zFA" },
+      { genre: "Romance", cinema: "Tollywood", title: "Fidaa", icon: "fa-dove", yt: "https://www.youtube.com/watch?v=Zitam08rYOQ" },
+      { genre: "Romance", cinema: "Tollywood", title: "Soggade Chinni Nayana", icon: "fa-smile", yt: "https://www.youtube.com/watch?v=4gpcqRIPZds" },
+      { genre: "Thriller", cinema: "Tollywood", title: "1: Nenokkadine", icon: "fa-brain", yt: "https://www.youtube.com/watch?v=rmiNqKtFv-8" },
+      { genre: "Thriller", cinema: "Tollywood", title: "Goodachari", icon: "fa-user-secret", yt: "https://www.youtube.com/watch?v=4AonBZXPDfs" },
+      { genre: "Thriller", cinema: "Tollywood", title: "Anukokunda Oka Roju", icon: "fa-clock", yt: "https://www.youtube.com/watch?v=DwanNmZNBiQ" },
+      { genre: "Thriller", cinema: "Tollywood", title: "Evaru", icon: "fa-eye", yt: "https://www.youtube.com/watch?v=1XRTWg67lXU" },
+      { genre: "Thriller", cinema: "Tollywood", title: "Agent Sai Srinivasa Athreya", icon: "fa-user-tie", yt: "https://www.youtube.com/watch?v=7OKK8jQ1AUw" },
+      { genre: "Drama", cinema: "Hollywood", title: "Forrest Gump", icon: "fa-running", yt: "https://www.youtube.com/watch?v=bLvqoHBptjg" },
+      { genre: "Action", cinema: "Hollywood", title: "The Dark Knight", icon: "fa-mask", yt: "https://www.youtube.com/watch?v=EXeTwQWrcwY" },
+      // ...additional movies here...
+    ];
+
+    const genres = [
+      { name: "Drama", icon: "fa-theater-masks" },
+      { name: "Action", icon: "fa-bolt" },
+      { name: "Romance", icon: "fa-heart" },
+      { name: "Comedy", icon: "fa-laugh" },
+      { name: "Thriller", icon: "fa-skull" }
+      // Add more if you wish
+    ];
+
+    // Populate genre selector
+    const availableGenres = [...new Set(movies.map(m => m.genre))];
+    const genreSelect = document.getElementById('genre');
+    genreSelect.innerHTML =
+      `<option value="ALL">All Movies</option>` +
+      availableGenres.map(g => {
+        const genreInfo = genres.find(genre => genre.name === g);
+        return `<option value="${g}">${genreInfo ? genreInfo.name : g}</option>`;
+      }).join("");
+
+    function getIcon(icon) {
+      return `<i class="fas ${icon} text-indigo-500 text-xl"></i>`;
+    }
+
+    function renderMovies(genre = "ALL", searchTerm = "") {
+      const container = document.getElementById('movie-list');
+      container.innerHTML = "";
+      let films = genre === "ALL"
+        ? [...movies]
+        : movies.filter(m => m.genre === genre);
+
+      if (searchTerm) {
+        films = films.filter(m =>
+          m.title.toLowerCase().includes(searchTerm.toLowerCase())
+          || m.cinema.toLowerCase().includes(searchTerm.toLowerCase())
+          || m.genre.toLowerCase().includes(searchTerm.toLowerCase())
+        );
+      }
+
+      ["Bollywood", "Tollywood", "Hollywood"].forEach(cinema => {
+        films.filter(m => m.cinema === cinema).forEach(movie => {
+          container.innerHTML += `
+            <div class="bg-white rounded-lg shadow-md overflow-hidden flex flex-col items-center p-4 group hover:bg-indigo-50 transition-all">
+              <span class="mb-2">${getIcon(movie.icon)}</span>
+              <span class="font-bold text-lg text-gray-800">${movie.title}</span>
+              <span class="text-sm text-gray-500 mb-2">${cinema} | ${movie.genre}</span>
+              <button class="mt-2 bg-indigo-600 text-white px-3 py-1 rounded-lg shadow hover:bg-indigo-700 focus:outline-none movie-play" data-yt="${movie.yt}">
+                <i class="fas fa-play"></i> Watch
+              </button>
+            </div>
+          `;
+        });
+      });
+      if (!films.length) {
+        container.innerHTML = `<div class="col-span-full text-center text-gray-400 text-xl">No movies found.</div>`;
+      }
+    }
+
+    function initialLoad() {
+      genreSelect.value = "ALL";
+      renderMovies("ALL", "");
+    }
+    initialLoad();
+
+    genreSelect.addEventListener('change', e => {
+      document.getElementById('search').value = "";
+      renderMovies(e.target.value);
+    });
+
+    document.getElementById('search').addEventListener('input', function (e) {
+      genreSelect.value = "ALL";
+      renderMovies("ALL", e.target.value);
+    });
+
+    // EMBED FIX: Always extract correct YouTube video ID and use embed url
+    function getEmbedUrl(url) {
+      let videoId = "";
+      if (url.includes("youtu.be/")) {
+        videoId = url.split("youtu.be/")[1].split(/[\?&]/)[0];
+      } else if (url.includes("watch?v=")) {
+        videoId = url.split("watch?v=")[1].split(/[\?&]/)[0];
+      } else if (url.includes("/embed/")) {
+        videoId = url.split("/embed/")[1].split(/[\?&]/)[0];
+      }
+      if (videoId.length === 11) {
+        return `https://www.youtube.com/embed/${videoId}?autoplay=1`;
+      }
+      // fallback if not matched
+      return "";
+    }
+
+    document.addEventListener('click', function (e) {
+      if (e.target.closest('.movie-play')) {
+        const url = e.target.closest('.movie-play').getAttribute('data-yt');
+        const embedUrl = getEmbedUrl(url);
+        if (!embedUrl) {
+          alert("Invalid or missing YouTube link for this video.");
+          return;
+        }
+        showModal(embedUrl);
+      }
+    });
+
+    function showModal(embedUrl) {
+      document.getElementById('modal').classList.remove('hidden');
+      document.getElementById('modal-content').innerHTML = `
+        <div class="relative pb-56.25">
+          <iframe class="w-full h-80 rounded-lg"
+            src="${embedUrl}"
+            frameborder="0"
+            allow="autoplay; encrypted-media; picture-in-picture"
+            allowfullscreen></iframe>
+        </div>
+      `;
+    }
+
+    document.getElementById('closeModal').addEventListener('click', function () {
+      document.getElementById('modal').classList.add('hidden');
+      document.getElementById('modal-content').innerHTML = "";
+    });
+
+    document.getElementById('backModal').addEventListener('click', function () {
+      document.getElementById('modal').classList.add('hidden');
+      document.getElementById('modal-content').innerHTML = "";
+    });
+  </script>
+
+  <style>
+    .pb-56\.25 {
+      padding-bottom: 56.25%;
+      position: relative;
+      height: 0;
+    }
+    .pb-56\.25 iframe {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+    }
+  </style>
+</body>
+</html>
